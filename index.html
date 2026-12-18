@@ -3,6 +3,13 @@
 <title>Equipment job tracker</title>
 <meta name="claude:search" content="A workshop equipment tracker. Photograph a delivery order to add equipment, write inspection reports, record a manager's go-ahead, follow each job from received to returned, and keep past maintenance. Black, white and red job board with a list of what needs action. Also an equipment inventory, maintenance log and repair job tracker with Excel export.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d40028">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Job tracker">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f4f4f4);--dim:light-dark(#5c5c5c,#a9a9a9);--line:light-dark(#d4d4d4,#343434);--soft:light-dark(#f3f3f3,#1b1b1b);--red:light-dark(#d40028,#ff5a70);--redbg:#d40028}
@@ -25,7 +32,7 @@ nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px;border-bottom:4px solid
 #note,#samp{margin-top:14px;padding:11px 14px;background:var(--soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 </style>
 <div class="wrap">
-<header><div class="row"><h1>Equipment job tracker</h1><div class="row"><button class="hot" id="scan">Scan delivery order</button><button id="type">Type it in</button></div></div>
+<header><div class="row"><h1>Equipment job tracker</h1><div class="row"><button class="hot" id="scan">Scan delivery order</button><button id="type">Type it in</button><button class="quiet" id="install" hidden>Install app</button></div></div>
 <nav role="tablist" id="nav"><button role="tab" data-v="today">Action needed</button><button role="tab" data-v="equipment">Equipment</button><button role="tab" data-v="history">Past maintenance</button><button role="tab" data-v="setup">Set-up</button></nav></header>
 <input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
 <input type="file" id="xl" accept=".xlsx" hidden>

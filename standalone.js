@@ -32,3 +32,11 @@ const caps = { db, downloads };
 window.claude = { use: async n => caps[n] || null };
 addEventListener("DOMContentLoaded", () => { const s = document.getElementById("scan"); if (s) s.hidden = true; const t = document.getElementById("type"); if (t) t.className = "hot"; });
 }
+/* Installable app: offline files and an Install button where the browser offers one. */
+{
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn(e)));
+let ask = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); ask = e; const b = document.getElementById("install"); if (b) b.hidden = false; });
+addEventListener("appinstalled", () => { ask = null; const b = document.getElementById("install"); if (b) b.hidden = true; });
+addEventListener("DOMContentLoaded", () => { const b = document.getElementById("install"); if (b) b.onclick = async () => { if (!ask) return; ask.prompt(); await ask.userChoice.catch(() => null); ask = null; b.hidden = true; }; });
+}
