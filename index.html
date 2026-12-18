@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Equipment job tracker</title>
+<meta name="claude:search" content="A workshop equipment tracker. Photograph a delivery order to add equipment, write inspection reports, record a manager's go-ahead, follow each job from received to returned, and keep past maintenance. Black, white and red job board with a list of what needs action. Also an equipment inventory, maintenance log and repair job tracker with Excel export.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#0b0b0b,#f4f4f4);--dim:light-dark(#5c5c5c,#a9a9a9);--line:light-dark(#d4d4d4,#343434);--soft:light-dark(#f3f3f3,#1b1b1b);--red:light-dark(#d40028,#ff5a70);--redbg:#d40028}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.1}
+button,input,select,textarea,.btn{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:9px 16px;border:1.5px solid var(--ink);background:none;border-radius:3px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--ink);color:var(--bg)}.hot{background:var(--redbg);border-color:var(--redbg);color:#fff}.quiet{border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1.5px solid var(--line);border-radius:3px;background:var(--bg);font-size:16px;font-weight:400}textarea{min-height:92px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px}label small,.hint{font-weight:400;color:var(--dim);font-size:14px}
+.wrap{max-width:1180px;margin:auto;padding-inline:max(4vw,16px)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.red{color:var(--red)}.dim{color:var(--dim)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding-block:18px 0}header .row{justify-content:space-between}h1{font-size:clamp(22px,3.4vw,30px)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:12px;border-bottom:4px solid var(--ink)}nav button{border:0;flex:none;border-radius:0;padding-inline:14px}nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+#note,#samp{margin-top:14px;padding:11px 14px;background:var(--soft);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+</style>
+<div class="wrap">
+<header><div class="row"><h1>Equipment job tracker</h1><div class="row"><button class="hot" id="scan">Scan delivery order</button><button id="type">Type it in</button></div></div>
+<nav role="tablist" id="nav"><button role="tab" data-v="today">Action needed</button><button role="tab" data-v="equipment">Equipment</button><button role="tab" data-v="history">Past maintenance</button><button role="tab" data-v="setup">Set-up</button></nav></header>
+<input type="file" id="file" accept="image/*,application/pdf" multiple hidden>
+<input type="file" id="xl" accept=".xlsx" hidden>
+<div id="note" role="status">Loading your equipment…</div>
+<div id="samp" hidden><span>Records numbered SAMPLE are made-up examples.</span><button class="quiet" id="unsample">Remove examples</button></div>
+</div>
+<style>
+main{padding-block:22px 80px}section>h2{font-size:22px;margin-bottom:12px}
+.hero{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(16px,4vw,48px);margin-bottom:30px}.big{background:var(--redbg);color:#fff;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between}.big b{font-size:clamp(76px,13vw,150px);line-height:.85;font-stretch:112%;font-weight:800}.big.ok{background:var(--ink);color:var(--bg)}
+.lane{display:grid;grid-template-columns:2.2em minmax(0,11.5em) minmax(0,1fr);gap:12px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 0;text-align:left;justify-content:stretch;font-weight:500}.lane b{font-size:22px;font-weight:800;text-align:right}.lane i{height:12px;background:var(--ink);display:block}.lane.r i{background:var(--redbg)}
+.job{display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:6px 18px;padding:16px 0;border-top:3px solid var(--ink);align-items:start}.num{font-size:44px;font-weight:800;line-height:.9;font-stretch:112%}.num small{display:block;font-size:13px;font-weight:500;line-height:1.3;margin-top:5px;font-stretch:100%}.job h3{font-size:19px}.link{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}.link:focus-visible{outline:3px solid var(--red)}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto auto;gap:10px;margin-bottom:8px}.tag{display:inline-block;font-weight:600;font-size:14px;padding:2px 8px;background:var(--soft);border-radius:3px}.tag.r{background:var(--redbg);color:#fff}
+.empty{padding:44px 20px;background:var(--soft);text-align:center}.empty h3{font-size:22px;margin-bottom:8px}.empty p{max-width:52ch;margin:0 auto 16px}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.big{flex-direction:row;align-items:end;gap:14px}.big b{font-size:84px}.job{grid-template-columns:62px minmax(0,1fr);gap:8px 12px}.job>.row{grid-column:2}.num{font-size:34px}.tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tools input{grid-column:1/-1}}
+</style>
+<main class="wrap">
+<section id="v-today"><div class="hero"><div class="big" id="big"></div><div id="lanes"></div></div><div id="acts"></div></section>
+<section id="v-equipment" hidden><h2>Equipment</h2><div class="tools"><input id="q" type="search" placeholder="Search name, model, serial, order no." aria-label="Search equipment"><select id="fs" aria-label="Filter by status"></select><button id="export" class="main">Export to Excel</button><button id="import">Import list</button></div><div id="list"></div></section>
+<section id="v-history" hidden><h2>Past maintenance</h2><div class="tools"><input id="hq" type="search" placeholder="Search serial, equipment or work done" aria-label="Search past maintenance"><button id="addm" class="main">Add past job</button></div><div id="hist"></div></section>
+<section id="v-setup" hidden><h2>Set-up</h2><div id="setup" style="max-width:640px"></div></section>
+</main>
+<style>
+dialog{border:0;padding:0;width:min(720px,100vw);max-height:100dvh;background:var(--bg);color:var(--ink);border-top:8px solid var(--redbg)}dialog::backdrop{background:#000a}
+.dlg{padding:20px max(20px,3vw) 24px}.dlg h2{font-size:24px;margin-bottom:6px;padding-right:56px}.x{position:absolute;right:12px;top:12px;border-color:transparent;padding:8px 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:16px}.wide{grid-column:1/-1}.unsure{border-color:var(--red);border-width:2px}.card{border-top:3px solid var(--ink);padding-top:12px;margin-top:18px}
+dl{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:5px 12px;margin:14px 0}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:16px 0}.steps span{border-top:8px solid var(--line);font-size:13px;padding-top:4px;line-height:1.2;color:var(--dim)}.steps .on{border-color:var(--ink);color:var(--ink)}.steps .now{border-color:var(--redbg);font-weight:700;color:var(--ink)}
+.pics{display:flex;flex-wrap:wrap;gap:8px}.pics img{width:110px;height:110px;object-fit:cover;border-radius:3px;background:var(--soft)}.dlg h3{font-size:17px;margin:22px 0 6px}.warn{background:var(--soft);padding:10px 12px;margin-top:10px}.foot{margin-top:18px}.log{font-size:14px;margin:0;padding:0;list-style:none}.log li{padding:5px 0;border-bottom:1px solid var(--line)}
+#toast{position:fixed;inset:auto auto 20px 50%;margin:0;border:0;translate:-50%;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:3px;max-width:min(560px,92vw);z-index:9}.err{color:var(--red);font-weight:600;min-height:1.5em;margin-top:10px}
+@media(max-width:600px){dialog{height:100dvh;max-width:none}.grid{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:7.5em minmax(0,1fr)}.steps span{font-size:0;padding:0}.steps .now{font-size:13px;white-space:nowrap}}
+</style>
+<dialog id="detail" aria-label="Equipment details"></dialog><dialog id="form" aria-label="Form"></dialog>
+<div id="toast" role="alert" popover="manual" hidden></div>
+<script src="standalone.js"></script><script src="logic.js"></script><script src="app.js"></script>
+</body></html>
