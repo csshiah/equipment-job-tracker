@@ -46,7 +46,7 @@ const jobRow = (e, body, btn) => {
 };
 function drawList() {
   const q = val("q").toLowerCase(), f = $("fs").value;
-  const l = items.filter(e => (!f || e.status === f) && (!q || [e.no, e.name, e.model, e.serial, e.doNo, e.from, e.location].join(" ").toLowerCase().includes(q))).sort((a, b) => String(b.received || "9").localeCompare(String(a.received || "9")));
+  const l = items.filter(e => (!f || e.status === f) && (!q || [e.no, e.name, e.model, e.serial, e.doNo, e.outNo, e.po, e.from, e.location].join(" ").toLowerCase().includes(q))).sort((a, b) => String(b.received || "9").localeCompare(String(a.received || "9")));
   $("list").innerHTML = l.length ? l.slice(0, 300).map(e => jobRow(e, `<p><span class="tag ${["received", "approved"].includes(e.status) ? "r" : ""}">${JT.STATUS[e.status] || "TBC"}</span></p>`, `<button class="quiet" data-open="${h(e.id)}">Open</button>`)).join("") + (l.length > 300 ? `<p class="dim">Showing 300 of ${l.length}. Search to narrow the list.</p>` : "")
     : items.length ? `<div class="empty"><h3>No match</h3><p>Try another word or status.</p></div>` : empty();
 }
@@ -85,7 +85,7 @@ function drawDetail() {
   $("detail").innerHTML = `<div class="dlg"><button class="x" data-close="detail" aria-label="Close">Close</button><h2>${h(JT.title(e))}</h2><p class="dim">${h(e.no)}. ${JT.STATUS[e.status] || "TBC"}${n === null ? "" : `. ${JT.plural(n, "day")} in the workshop`}</p>
   <div class="steps">${STEP.map(([t], k) => `<span class="${k < at ? "on" : k === at ? "now" : ""}">${k === at && e.status === "rejected" ? "On hold" : t}</span>`).join("")}</div>
   <div class="row">${next}${n !== null && n > set.limit && e.status !== "returned" ? b("Remind manager: over limit", "send", "", "long") : ""}</div>
-  ${dl([["Model", JT.tbc(e.model)], ["Serial no.", JT.tbc(e.serial)], ["Quantity", JT.tbc(e.qty)], ["Received from", JT.tbc(e.from)], ["Delivery order", JT.tbc(e.doNo)], ["Date received", JT.nice(e.received)], ["Location", JT.tbc(e.location)], ["Problem", JT.tbc(e.problem)], ...(e.direction?.text ? [["Direction", e.direction.text]] : []), ...(isSet(e.returned) ? [["Returned", JT.nice(e.returned)]] : [])])}
+  ${dl([["Model", JT.tbc(e.model)], ["Serial no.", JT.tbc(e.serial)], ["Quantity", JT.tbc(e.qty)], ["Received from", JT.tbc(e.from)], ["Delivery order", JT.tbc(e.doNo)], ["PO number", JT.tbc(e.po)], ["Date received", JT.nice(e.received)], ["Location", JT.tbc(e.location)], ["Problem", JT.tbc(e.problem)], ...(e.direction?.text ? [["Direction", e.direction.text]] : []), ...(isSet(e.returned) ? [["Returned", JT.nice(e.returned)]] : []), ...(e.outNo ? [["Returned on", e.outNo]] : [])])}
   ${i.findings ? `<h3>Inspection</h3>${dl([["Condition", JT.tbc(i.condition)], ["Findings", i.findings], ["Recommended, not done yet", JT.tbc(i.recommend)], ["Parts needed", JT.tbc(i.parts)], ["Inspected", `${JT.nice(i.date)} by ${JT.tbc(i.by)}`], ["Report sent", isSet(s.report) ? JT.nice(s.report) : "Not sent"]])}<button data-go="xreport">Download report (Excel)</button>` : ""}
   ${a.result ? `<h3>Manager's decision</h3>${dl([["Decision", { yes: "Go ahead", no: "Hold", info: "Needs more information" }[a.result]], ["From", `${JT.tbc(a.by)}, ${JT.nice(a.date)}`], ["Note", a.note || "None"]])}` : ""}
   ${e.workDone ? `<h3>Work done</h3>${dl([["Work", e.workDone], ["Started", JT.nice(e.started)], ["Finished", JT.nice(e.done)], ["Manager told", isSet(s.done) ? JT.nice(s.done) : "Not yet"]])}` : ""}
@@ -112,7 +112,7 @@ const FORMS = {
   review: a => ({
     t: a.scanned ? "Check before saving" : "Add equipment", ok: "Save to inventory",
     b: `<p class="dim">${a.scanned ? "Compare each box with the paper. Boxes left empty are saved as TBC." : "Only fill in what you know. Boxes left empty are saved as TBC."}</p>${a.notes?.length ? `<p class="warn">${a.notes.map(h).join("<br>")}</p>` : ""}
-    <div class="grid">${field({ id: "r-do", label: "Delivery order no.", v: a.doNo, unsure: a.scanned && !a.doNo })}${field({ id: "r-date", label: "Date received", type: "date", v: a.date, unsure: a.scanned && !a.date })}${field({ id: "r-from", label: "Received from", v: a.from, unsure: a.scanned && !a.from })}${field({ id: "r-loc", label: "Location in workshop" })}${who()}</div><div id="r-items">${a.items.map((x, i) => itemCard(x, i, a.scanned)).join("")}</div><button type="button" id="r-more" class="foot">Add another item</button>`,
+    <div class="grid">${field({ id: "r-do", label: "Delivery order no.", v: a.doNo, unsure: a.scanned && !a.doNo })}${field({ id: "r-po", label: "PO number", v: a.po })}${field({ id: "r-date", label: "Date received", type: "date", v: a.date, unsure: a.scanned && !a.date })}${field({ id: "r-from", label: "Received from", v: a.from, unsure: a.scanned && !a.from })}${field({ id: "r-loc", label: "Location in workshop" })}${who()}</div><div id="r-items">${a.items.map((x, i) => itemCard(x, i, a.scanned)).join("")}</div><button type="button" id="r-more" class="foot">Add another item</button>`,
     after: () => {
       const chk = () => document.querySelectorAll("#r-items .card").forEach(c => {
         const sn = c.querySelector("[id^=ri-serial]").value, d = JT.duplicate(sn, items), w = c.querySelector(".warn");
@@ -133,16 +133,16 @@ const FORMS = {
       if (!rows.length) fail("Fill in at least a name, model or serial number.");
       const ks = rows.map(r => JT.key(r.serial)).filter(Boolean); if (new Set(ks).size < ks.length) fail("Two items here have the same serial number. Check the paper.");
       const photos = await upload("do"), no = JT.nextNo(items); let i = 0;
-      for (const r of rows) { await db.doc("equipment/" + uid()).set({ no: no(i++), ...r, doNo: val("r-do"), received: day, from: val("r-from"), location: val("r-loc"), status: "received", photos, created: today(), ...logged(a.scanned ? "Added from a scanned delivery order" : "Added by hand") }); }
+      for (const r of rows) { await db.doc("equipment/" + uid()).set({ no: no(i++), ...r, doNo: val("r-do"), po: val("r-po"), received: day, from: val("r-from"), location: val("r-loc"), status: "received", photos, created: today(), ...logged(a.scanned ? "Added from a scanned delivery order" : "Added by hand") }); }
       go("equipment"); return `${JT.plural(rows.length, "item")} saved.${photoMiss ? " The photo itself could not be stored." : ""}`;
     },
   }),
   edit: a => { const e = find(a.id); return {
     t: "Edit details", ok: "Save changes",
-    b: `<div class="grid">${[["name", "Equipment"], ["model", "Model"], ["serial", "Serial no."], ["qty", "Quantity"], ["from", "Received from"], ["doNo", "Delivery order no."]].map(([k, l]) => field({ id: "e-" + k, label: l, v: e[k] })).join("")}${field({ id: "e-received", label: "Date received", type: "date", v: e.received })}${field({ id: "e-location", label: "Location", v: e.location })}${field({ id: "e-problem", label: "Reported problem", type: "area", wide: 1, v: e.problem })}${field({ id: "e-status", label: "Status", hint: "Only change this to correct a mistake", opts: Object.entries(JT.STATUS), v: e.status })}${who()}</div>`,
+    b: `<div class="grid">${[["name", "Equipment"], ["model", "Model"], ["serial", "Serial no."], ["qty", "Quantity"], ["from", "Received from"], ["doNo", "Delivery order no."], ["po", "PO number"]].map(([k, l]) => field({ id: "e-" + k, label: l, v: e[k] })).join("")}${field({ id: "e-received", label: "Date received", type: "date", v: e.received })}${field({ id: "e-location", label: "Location", v: e.location })}${field({ id: "e-problem", label: "Reported problem", type: "area", wide: 1, v: e.problem })}${field({ id: "e-status", label: "Status", hint: "Only change this to correct a mistake", opts: Object.entries(JT.STATUS), v: e.status })}${who()}</div>`,
     save: async () => {
       past("e-received", "Date received"); const d = {}, ch = [];
-      for (const k of ["name", "model", "serial", "qty", "from", "doNo", "received", "location", "problem", "status"]) if (val("e-" + k) !== String(e[k] || "")) { d[k] = val("e-" + k); ch.push(k === "status" ? `status to ${JT.STATUS[d[k]]}` : { doNo: "delivery order no.", from: "received from", qty: "quantity" }[k] || k); }
+      for (const k of ["name", "model", "serial", "qty", "from", "doNo", "po", "received", "location", "problem", "status"]) if (val("e-" + k) !== String(e[k] || "")) { d[k] = val("e-" + k); ch.push(k === "status" ? `status to ${JT.STATUS[d[k]]}` : { po: "PO number", doNo: "delivery order no.", from: "received from", qty: "quantity" }[k] || k); }
       if (!ch.length) return "Nothing changed.";
       const dup = "serial" in d && JT.duplicate(d.serial, items, e.id); if (dup && dup.status !== "returned") fail(`${dup.no} already has this serial number and is still in the workshop.`);
       await patch(a.id, d, "Changed " + ch.join(", ")); return "Changes saved.";
@@ -221,11 +221,41 @@ const FORMS = {
       else { if (maint.some(x => JT.key(x.serial) && JT.key(x.serial) === JT.key(d.serial) && x.date === d.date && x.work === work)) fail("This job is already recorded."); await db.doc("maintenance/" + uid()).set({ ...d, equipId: e?.id || "", no: e?.no || "" }); }
       return "Past job saved.";
     } }; },
-  import: a => ({
+  import: a => a.rows.some(r => "dir" in r) ? FORMS.importLog(a) : ({
     t: `Import ${JT.plural(a.rows.length, "row")}?`, ok: "Import ticked rows",
     b: `<p class="dim">From the sheet "${h(a.sheet)}". Nothing is saved until you press import. Missing details become TBC.</p>${a.rows.map((r, i) => { const d = JT.duplicate(r.serial, items) || a.rows.slice(0, i).find(x => JT.key(x.serial) && JT.key(x.serial) === JT.key(r.serial)); return `<label class="card" style="display:flex;gap:12px"><input type="checkbox" id="x-${i}" style="width:24px;min-height:24px;flex:none" ${d ? "" : "checked"}><span>${h(JT.tbc(r.name))}<br><small>Model ${h(JT.tbc(r.model))}, serial ${h(JT.tbc(r.serial))}, received ${JT.nice(r.received)}</small>${[...(d ? ["Duplicate serial number" + (d.no ? ": " + d.no : " in this file")] : []), ...r.notes].map(n => `<br><small class="red">${h(n)}</small>`).join("")}</span></label>`; }).join("")}`,
     save: async () => { const l = a.rows.filter((_, i) => $("x-" + i).checked); if (!l.length) fail("Tick at least one row."); const no = JT.nextNo(items); let i = 0; for (const { notes, ...r } of l) { $("f-ok").textContent = `Saving ${i + 1} of ${l.length}`; await db.doc("equipment/" + uid()).set({ ...r, no: no(i++), created: today(), ...logged("Imported from Excel") }); } go("equipment"); return JT.plural(l.length, "row") + " imported."; },
   }),
+  importLog: a => {
+    /* Shown as if every earlier row is imported, so an entry and its exit in one file are matched. */
+    const sim = items.map(e => ({ ...e })), plans = a.rows.map(r => {
+      if (!r.dir) return { act: "dup" };
+      const p = JT.logPlan(r, sim);
+      if (p.act === "add") sim.push({ ...r, no: "the entry above", imported: { [r.logKey]: true } });
+      if (p.act === "return") Object.assign(p.e, { status: "returned", returned: r.returned, imported: { ...p.e.imported, [r.logKey]: true } });
+      return p;
+    }), fresh = plans.filter(p => p.act === "add" || p.act === "return").length;
+    return {
+      t: `Import entries and exits`, ok: "Import ticked rows",
+      b: `<p class="dim">${fresh ? JT.plural(fresh, "new row") : "No new rows"} in the sheet "${h(a.sheet)}". Rows already in the app are not ticked. Nothing is saved until you press import.</p>${a.rows.map((r, i) => { const p = plans[i], on = p.act === "add" || p.act === "return"; return `<label class="card" style="display:flex;gap:12px"><input type="checkbox" id="x-${i}" style="width:24px;min-height:24px;flex:none" ${on ? "checked" : ""} ${p.act === "skip" || !r.dir ? "disabled" : ""}><span>${r.dir === "exit" ? "Exit" : r.dir === "entry" ? "Entry" : "?"}: ${h(JT.tbc(r.name))}<br><small>Serial ${h(JT.tbc(r.serial))}, PO ${h(JT.tbc(r.po))}, ${h(JT.tbc(r.outNo || r.doNo))}, ${JT.nice(r.returned || r.received)}</small>${[...(p.say ? [p.say] : []), ...r.notes].map(n => `<br><small class="${on || p.act === "skip" ? "" : "red"}">${h(n)}</small>`).join("")}</span></label>`; }).join("")}`,
+      save: async () => {
+        const l = a.rows.filter((r, i) => r.dir && $("x-" + i).checked && !$("x-" + i).disabled); if (!l.length) fail("Tick at least one row.");
+        const now = items.map(e => ({ ...e })); let i = 0;
+        for (const { notes, dir, person, remark, logKey, ...r } of l) {
+          $("f-ok").textContent = `Saving ${++i} of ${l.length}`;
+          const p = JT.logPlan({ ...r, dir, logKey }, now), text = `${dir === "exit" ? "Exit" : "Entry"} imported from Excel${r.outNo || r.doNo ? ", " + (r.outNo || r.doNo) : ""}${person ? ", by " + person : ""}${remark ? ". " + remark : ""}`;
+          if (p.act === "return") {
+            const d = { status: "returned", returned: r.returned, outNo: r.outNo || "", ...(r.po ? { po: r.po } : {}), imported: { [logKey]: true } };
+            await patch(p.e.id, d, text); Object.assign(p.e, d, { imported: { ...p.e.imported, [logKey]: true } });
+          } else {
+            const id = uid(), d = { ...r, no: JT.nextNo(now)(0), created: today(), imported: { [logKey]: true } };
+            await db.doc("equipment/" + id).set({ ...d, ...logged(text) }); now.push({ ...d, id });
+          }
+        }
+        go("equipment"); return JT.plural(l.length, "row") + " imported.";
+      },
+    };
+  },
   unsample: () => ({ t: "Remove the examples?", ok: "Remove examples", hot: 1, b: `<p>This removes only the made-up records marked SAMPLE. Your own records stay.</p>`, save: async () => { for (const e of items.filter(x => x.sample)) await db.doc("equipment/" + e.id).delete(); for (const m of maint.filter(x => x.sample)) await db.doc("maintenance/" + m.id).delete(); return "Examples removed."; } }),
 };
 const itemCard = (x, i, sc) => `<div class="card"><label class="row"><input type="checkbox" id="ri-on-${i}" checked style="width:24px;min-height:24px">Save this item</label><div class="warn" hidden><span></span><label class="row"><input type="checkbox" id="ri-dup-${i}" style="width:24px;min-height:24px">Save anyway</label></div><div class="grid">${[["name", "Equipment"], ["model", "Model"], ["serial", "Serial no."], ["qty", "Quantity"]].map(([k, l]) => field({ id: `ri-${k}-${i}`, label: l, v: x[k], unsure: sc && (!x[k] || (x.unsure || []).includes(k)) })).join("")}${field({ id: `ri-problem-${i}`, label: "Reported problem", wide: 1, v: x.problem })}</div></div>`;
@@ -289,6 +319,17 @@ Reply with only JSON: {"doNo":"","date":"","from":"","items":[{"name":"","model"
 
 /* ---------- Excel ---------- */
 const excel = async () => { await script("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"); return window.ExcelJS; };
+/* Some programs write table links from the top folder (/xl/tables/…), which ExcelJS can't follow. Rewrite them and try once more. */
+async function openBook(X, buf) {
+  const load = async b => { const wb = new X.Workbook(); await wb.xlsx.load(b); return wb; };
+  try { return await load(buf); } catch {}
+  await script("https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js");
+  try {
+    const z = await window.JSZip.loadAsync(buf);
+    for (const p of Object.keys(z.files).filter(n => /^xl\/worksheets\/_rels\/.+\.rels$/.test(n))) z.file(p, (await z.file(p).async("string")).replaceAll('Target="/xl/', 'Target="../'));
+    return await load(await z.generateAsync({ type: "arraybuffer" }));
+  } catch { fail("That file could not be opened. Save it as .xlsx and try again."); }
+}
 async function give(wb, filename) {
   if (!downloads) return toast("Saving files isn't available in this view. Open the app in a browser.");
   try { await downloads.save({ filename, data: new Blob([await wb.xlsx.writeBuffer()]) }); toast("Excel file saved."); }
@@ -312,7 +353,7 @@ $("q").oninput = $("fs").onchange = drawList; $("hq").oninput = drawHist; $("add
 $("fs").innerHTML = `<option value="">All statuses</option>` + Object.entries(JT.STATUS).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
 $("export").onclick = async ev => { ev.target.disabled = true; try { await give(JT.inventoryBook(await excel(), items, maint, set, today()), `Equipment_Inventory_${today()}.xlsx`); } catch (e) { toast(why(e)); } ev.target.disabled = false; };
 $("import").onclick = () => $("xl").click();
-$("xl").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const X = await excel(), wb = new X.Workbook(); await wb.xlsx.load(await f.arrayBuffer()).catch(() => fail("That file could not be opened. Save it as .xlsx and try again.")); const r = JT.readBook(wb); if (!r.rows.length) fail("No equipment rows were found. The list needs a heading row with Equipment or Serial no."); if (r.rows.length > 500) fail("That list has over 500 rows. Split it into smaller files."); open("import", r); } catch (e) { toast(why(e)); } ev.target.value = ""; };
+$("xl").onchange = async ev => { const f = ev.target.files[0]; if (!f) return; try { const X = await excel(), wb = await openBook(X, await f.arrayBuffer()); const r = JT.readBook(wb); if (!r.rows.length) fail("No equipment rows were found. The list needs a heading row with Equipment or Serial no."); if (r.rows.length > 500) fail("That list has over 500 rows. Split it into smaller files."); open("import", r); } catch (e) { toast(why(e)); } ev.target.value = ""; };
 document.addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return; const d = b.dataset;
   if (d.close) return $(d.close).close();

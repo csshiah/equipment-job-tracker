@@ -159,7 +159,7 @@ const JT = (() => {
     return ws;
   }
 
-  const COLS = [["Record no.", 12], ["Equipment", 24], ["Model", 16], ["Serial no.", 18], ["Qty", 6], ["Received from", 20], ["Delivery order no.", 16], ["Date received", 14], ["Location", 14], ["Reported problem", 28], ["Status", 20], ["Days in workshop", 11], ["Manager decision", 24], ["Work started", 14], ["Work finished", 14], ["Work done", 34], ["Date returned", 14]];
+  const COLS = [["Record no.", 12], ["Equipment", 24], ["Model", 16], ["Serial no.", 18], ["Qty", 6], ["Received from", 20], ["Delivery order no.", 16], ["Date received", 14], ["Location", 14], ["Reported problem", 28], ["Status", 20], ["Days in workshop", 11], ["Manager decision", 24], ["Work started", 14], ["Work finished", 14], ["Work done", 34], ["Date returned", 14], ["PO no.", 14], ["Return delivery order no.", 18]];
 
   function inventoryBook(X, list, maint, set, today) {
     const wb = new X.Workbook(); wb.creator = "Equipment Job Tracker";
@@ -173,7 +173,7 @@ const JT = (() => {
         const r = 5 + j, n = inWorkshop(e, today);
         return [tbc(e.no), tbc(e.name), tbc(e.model), tbc(e.serial), e.qty ? (isNaN(+e.qty) ? String(e.qty) : +e.qty) : TBC, tbc(e.from), tbc(e.doNo), cellDay(e.received), tbc(e.location), tbc(e.problem), STATUS[e.status] || TBC,
           { formula: `IF(ISNUMBER(H${r}),IF(ISNUMBER(Q${r}),Q${r},TODAY())-H${r},"TBC")`, result: n ?? TBC },
-          decide(e), isDay(e.started) ? cellDay(e.started) : later(e, e.started, ["working", "done"]), isDay(e.done) ? cellDay(e.done) : later(e, e.done, ["done"]), e.workDone || (e.status === "done" ? TBC : ""), later(e, e.returned, ["returned"])];
+          decide(e), isDay(e.started) ? cellDay(e.started) : later(e, e.started, ["working", "done"]), isDay(e.done) ? cellDay(e.done) : later(e, e.done, ["done"]), e.workDone || (e.status === "done" ? TBC : ""), later(e, e.returned, ["returned"]), e.po || "", e.outNo || ""];
       }));
     sorted.forEach((e, j) => {
       const c = ws.getCell(5 + j, 12), n = inWorkshop(e, today); c.numFmt = "0";
@@ -254,7 +254,9 @@ const JT = (() => {
     model: ["model", "modelno", "modelnumber", "partno", "partnumber"],
     serial: ["serialno", "serial", "serialnumber", "sn", "sno"],
     qty: ["qty", "quantity"], from: ["receivedfrom", "from", "customer", "client", "owner", "supplier"],
-    doNo: ["deliveryorderno", "deliveryorder", "dono", "donumber"],
+    doNo: ["deliveryorderno", "deliveryorder", "dono", "donumber", "documentno"],
+    po: ["pono", "po", "ponumber", "purchaseorder", "purchaseorderno", "purchaseordernumber"], outNo: ["returndeliveryorderno"],
+    dir: ["entryexit"], person: ["sentreceivedby"],
     received: ["datereceived", "receiveddate", "received", "datein", "date"],
     location: ["location", "store", "bay"], problem: ["reportedproblem", "problem", "fault", "remarks", "issue"], status: ["status", "progress"],
     workDone: ["workdone"], returned: ["datereturned", "dateout"],
@@ -265,6 +267,27 @@ const JT = (() => {
     if (typeof v === "object") return v.richText ? v.richText.map(t => t.text).join("") : cellText(v.result ?? v.text ?? "");
     return String(v).trim();
   };
+  /* A row of an entry and exit log. An exit's date and document belong to the return, not the arrival. */
+  function logRow(o) {
+    const d = String(o.dir || "").toLowerCase();
+    o.dir = d === "entry" || d === "exit" ? d : "";
+    o.remark = o.problem || ""; o.problem = "";
+    if (!o.dir) { o.notes.push("Not marked Entry or Exit, so it is not ticked"); return; }
+    o.logKey = [o.dir, key(o.doNo), key(o.serial), key(o.doNo) && key(o.serial) ? "" : key(o.name) + (o.received || "").replace(/-/g, "")].join("_");
+    if (o.dir === "exit") { o.returned = o.received; o.received = ""; o.outNo = o.doNo; o.doNo = ""; o.status = "returned"; }
+    else { o.status = "received"; o.returned = ""; }
+  }
+  /* What importing a log row would do to the list: skip it, return an item that is here, or add a record. */
+  function logPlan(r, list) {
+    const done = list.find(e => e.imported?.[r.logKey]);
+    if (done) return { act: "skip", e: done, say: `Already in the app: ${done.no}` };
+    const same = key(r.serial) ? list.filter(e => key(e.serial) === key(r.serial)) : [], live = same.find(e => e.status !== "returned");
+    if (r.dir === "entry") return live ? { act: "dup", e: live, say: `Duplicate serial number: ${live.no} is still in the workshop` } : { act: "add" };
+    if (live) return isDay(r.returned) && isDay(live.received) && r.returned < live.received
+      ? { act: "dup", e: live, say: `The exit date is before ${live.no} was received` } : { act: "return", e: live, say: `Marks ${live.no} as returned` };
+    const gone = same.find(e => e.returned === r.returned);
+    return gone ? { act: "dup", e: gone, say: `${gone.no} was already returned on this date` } : { act: "add" };
+  }
   function readBook(wb) {
     for (const ws of wb.worksheets) {
       for (let r = 1; r <= Math.min(15, ws.rowCount); r++) {
@@ -281,21 +304,23 @@ const JT = (() => {
             const v = cellText(ws.getRow(q).getCell(map[f]).value);
             if (f === "received" || f === "returned") {
               const d = readDate(v); o[f] = d.day; if (d.unclear) o.notes.push(`Date "${d.unclear}" is unclear`);
-            } else o[f] = v instanceof Date ? isoDay(v) : /^tbc$/i.test(v) ? "" : v;
+            } else o[f] = v instanceof Date ? isoDay(v) : /^(tbc|not shown)$/i.test(v) ? "" : v;
           }
           if (!o.name && !o.serial && !o.model) continue;
           const st = Object.keys(STATUS).find(k => STATUS[k].toLowerCase() === String(o.status || "").toLowerCase());
           if (o.status && !st) o.notes.push(`Status "${o.status}" not recognised, set to No direction yet`);
           o.status = st || "received";
           if (o.status !== "returned") o.returned = "";
+          if ("dir" in map) logRow(o);
           rows.push(o);
         }
+        if ("dir" in map) rows.sort((a, b) => (a.returned || a.received || "9").localeCompare(b.returned || b.received || "9") || (a.dir === "exit") - (b.dir === "exit"));
         return { sheet: ws.name, rows, found: Object.keys(map) };
       }
     }
     return { rows: [], found: [] };
   }
 
-  return { STATUS, TBC, tbc, isoDay, isDay, days, nice, key, plural, readDate, title, inWorkshop, missing, alerts, duplicate, pastFor, nextNo, message, phoneOk, waLink, inventoryBook, reportBook, readBook, COLS };
+  return { STATUS, TBC, tbc, isoDay, isDay, days, nice, key, plural, readDate, title, inWorkshop, missing, alerts, duplicate, pastFor, nextNo, message, phoneOk, waLink, inventoryBook, reportBook, readBook, logPlan, COLS };
 })();
 if (typeof module !== "undefined") module.exports = JT;
